@@ -49,14 +49,18 @@ async function load(){
   }catch(error){console.error(error);$('status').textContent='Map download incomplete. Reconnect and reload.'}
 }
 function status(){if(mapReady)$('status').textContent=selected<0?locationMessage:''}
-function pix(x,y,legacy,isSelected=false){
-  x=Math.round(x);y=Math.round(y);const color=legacy?'#ab660f':'#1460b2';
-  if(isSelected){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke()}
-  ctx.fillStyle=color;
-  // Stepped, pixel-art Wi-Fi arcs.
-  ctx.fillRect(x-8,y-6,16,2);ctx.fillRect(x-10,y-4,2,3);ctx.fillRect(x+8,y-4,2,3);
-  ctx.fillRect(x-5,y-2,10,2);ctx.fillRect(x-7,y,2,3);ctx.fillRect(x+5,y,2,3);
-  ctx.fillRect(x-2,y+2,4,2);ctx.fillRect(x-2,y+6,4,3);
+function pix(x,y,isSelected=false){
+  x=Math.round(x);y=Math.round(y);
+  if(isSelected){
+    ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);
+    ctx.fillStyle='#ffffffdc';ctx.fill();
+    ctx.strokeStyle='#2969bb';ctx.lineWidth=1;ctx.stroke();
+  }
+  // The same five rows of stepped two-pixel blocks as Sit Fish.
+  ctx.fillStyle=isSelected?'#12498c':'#2468bd';
+  ctx.fillRect(x-3,y-5,6,2);
+  ctx.fillRect(x-5,y-3,10,6);
+  ctx.fillRect(x-3,y+3,6,2);
 }
 function paint(){
   paintPending=false;if(!w||!h)return;
@@ -90,27 +94,25 @@ function paint(){
       ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.strokeText(text,0,0);ctx.fillText(text,0,0);ctx.restore();
     }
   }
-  drawn=[];const cells=new Map(),size=scale<.15?32:scale<.45?22:15;
+  drawn=[];const cells=new Map(),size=scale<.10?20:scale<.28?14:10;
   for(let i=0;i<hotspots.length;i++){
     if(i===selected)continue;
     const hspot=hotspots[i],[x,y]=screen(hspot.p);
     if(x<-12||x>w+12||y<-12||y>h+12)continue;
     const key=Math.round(x/size)+':'+Math.round(y/size);
-    const c=cells.get(key)||{x:0,y:0,items:[],legacy:true};c.x+=x;c.y+=y;c.items.push(i);c.legacy&&=hspot.legacy;cells.set(key,c);
+    const c=cells.get(key)||{x:0,y:0,items:[]};c.x+=x;c.y+=y;c.items.push(i);cells.set(key,c);
   }
   for(const c of cells.values()){
     c.x/=c.items.length;c.y/=c.items.length;
-    if(c.items.length===1||scale>=.45)pix(c.x,c.y,c.legacy);
-    else{ctx.fillStyle=c.legacy?'#ab660f':'#1460b2';ctx.beginPath();ctx.arc(c.x,c.y,12,0,Math.PI*2);ctx.fill();ctx.font='bold 10px Helvetica';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(c.items.length,c.x,c.y)}
+    pix(c.x,c.y);
     drawn.push(c);
   }
   if(current&&selected>=0){
     const [x,y]=screen(current),[u,v]=screen(hotspots[selected].p);
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.setLineDash([3,5]);ctx.strokeStyle='#4a7198';ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([]);
   }
-  if(selected>=0)pix(...screen(hotspots[selected].p),hotspots[selected].legacy,true);
+  if(selected>=0)pix(...screen(hotspots[selected].p),true);
   if(current){const [x,y]=screen(current);$('ping').hidden=x<0||x>w||y<0||y>h;$('ping').style.left=x+'px';$('ping').style.top=y+'px'}else $('ping').hidden=true;
-  $('north').style.transform='rotate('+angle+'rad)';
 }
 function choose(i){
   selected=i;$('target').hidden=i<0;
@@ -134,8 +136,11 @@ function selectAt(p){
   for(const c of drawn){const dist=Math.hypot(c.x-p[0],c.y-p[1]);if(dist<d){best=c;d=dist}}
   if(selected>=0&&Math.hypot(...screen(hotspots[selected].p).map((v,i)=>v-p[i]))<13){choose(-1);return}
   if(!best){choose(-1);return}
-  if(best.items.length>1&&scale<.45){follow=false;center=world([best.x,best.y]);scale=Math.min(4,Math.max(.15,scale*2.5));constrain();refresh();return}
-  group=best.items;groupIndex=0;choose(group[0]);
+  // At dense zoom levels, a dot can contain nearby locations; show the nearest one first.
+  group=best.items.slice().sort((a,b)=>{
+    const pa=screen(hotspots[a].p),pb=screen(hotspots[b].p);
+    return Math.hypot(pa[0]-p[0],pa[1]-p[1])-Math.hypot(pb[0]-p[0],pb[1]-p[1]);
+  });groupIndex=0;choose(group[0]);
 }
 function zoom(factor,anchor,newAngle=angle,oldAnchor=anchor){
   const before=world(oldAnchor);scale=clamp(scale*factor,minScale,4);angle=newAngle;
@@ -149,7 +154,7 @@ canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;c
 canvas.addEventListener('pointerup',e=>{if(!pointers.delete(e.pointerId))return;if(!moved&&!pointers.size)selectAt(point(e))});
 canvas.addEventListener('pointercancel',e=>{moved=true;pointers.delete(e.pointerId)});
 canvas.addEventListener('wheel',e=>{e.preventDefault();follow=false;zoom(Math.exp(-clamp(e.deltaY,-300,300)*.003),point(e))},{passive:false});
-canvas.addEventListener('keydown',e=>{if(e.key==='Escape'){choose(-1);return}if(['+','=','-'].includes(e.key)){zoom(e.key==='-'?.7:1.4,[w/2,h/2])}else if(e.key.startsWith('Arrow')){const dx=e.key==='ArrowLeft'?-w/4:e.key==='ArrowRight'?w/4:0,dy=e.key==='ArrowUp'?-h/4:e.key==='ArrowDown'?h/4:0;center=world([w/2+dx,h/2+dy]);constrain();refresh()}else return;follow=false;e.preventDefault()});
+canvas.addEventListener('keydown',e=>{if(e.key==='Escape'){choose(-1);return}if(e.key==='Home'){e.preventDefault();followGps();return}if(['+','=','-'].includes(e.key)){zoom(e.key==='-'?.7:1.4,[w/2,h/2])}else if(e.key.startsWith('Arrow')){const dx=e.key==='ArrowLeft'?-w/4:e.key==='ArrowRight'?w/4:0,dy=e.key==='ArrowUp'?-h/4:e.key==='ArrowDown'?h/4:0;center=world([w/2+dx,h/2+dy]);constrain();refresh()}else return;follow=false;e.preventDefault()});
 function gps(){
   if(!navigator.geolocation||!window.isSecureContext){locationMessage='Location requires HTTPS.';status();return}
   navigator.geolocation.watchPosition(pos=>{
@@ -161,10 +166,8 @@ function gps(){
   },error=>{current=null;locationMessage=error.code===1?'Enable location to find nearby Wi-Fi.':'Waiting for GPS…';status();updateDistance();refresh()},{enableHighAccuracy:true,maximumAge:5000,timeout:25000});
 }
 $('opening').onclick=()=>$('opening').hidden=true;
-$('plus').onclick=()=>{follow=false;zoom(1.5,[w/2,h/2])};
-$('minus').onclick=()=>{follow=false;zoom(.67,[w/2,h/2])};
-$('north').onclick=()=>{angle=0;refresh()};
-$('locate').onclick=()=>{follow=true;if(current){center=[...current];scale=Math.max(.42,scale);constrain();refresh()}else{locationMessage='Waiting for GPS…';status()}};
+function followGps(){if(current){follow=true;center=[...current];constrain();refresh()}}
+$('ping').onclick=followGps;
 $('close').onclick=()=>choose(-1);
 $('more').onclick=()=>{groupIndex=(groupIndex+1)%group.length;choose(group[groupIndex])};
 $('info').onclick=()=>$('about').showModal();

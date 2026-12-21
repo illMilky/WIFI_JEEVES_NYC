@@ -12,17 +12,10 @@
 </head>
 <body>
 <main>
-<canvas id="map" tabindex="0" aria-label="NYC Wi-Fi map. Drag to move. Pinch to zoom or rotate. Tap a Wi-Fi marker for details. Use plus, minus and arrow keys."></canvas>
+<canvas id="map" tabindex="0" aria-label="NYC Wi-Fi map. Drag to move. Pinch to zoom or rotate. Tap a blue dot for details. Tap the green GPS dot to resume following. Use plus, minus and arrow keys."></canvas>
 <button id="opening" aria-label="Hide WIFI Jeeves artwork"><img src="./logo.png" alt="WIFI Jeeves"></button>
-<div id="top"><span id="offline" role="status">Preparing offline map…</span><span id="count"></span></div>
-<div id="controls">
-<button id="locate" aria-label="Center on my GPS location" title="Center on GPS">◎</button>
-<button id="north" aria-label="Reset north" title="North up">▲</button>
-<button id="plus" aria-label="Zoom in">+</button>
-<button id="minus" aria-label="Zoom out">−</button>
-</div>
-<div id="ping" hidden aria-label="Your location"></div>
-<div id="legend"><span><i class="live"></i> LinkNYC</span><span><i class="legacy"></i> Older records</span><button id="info" aria-label="Information and data sources">ⓘ</button></div>
+<button id="ping" hidden aria-label="Center map on your live location" title="Center on GPS"><span class="radar-ring" aria-hidden="true"></span></button>
+<button id="info" aria-label="Offline status and data sources"><span id="offline" role="status">Preparing offline map…</span> <span aria-hidden="true">ⓘ</span></button>
 <div id="status" role="status">Loading NYC map…</div>
 <section id="target" hidden aria-live="polite">
 <button id="close" aria-label="Close hotspot details">×</button>
@@ -30,7 +23,7 @@
 <div id="distance"></div><small id="date"></small>
 <button id="more" hidden>Next hotspot</button>
 </section>
-<dialog id="about"><h2>WIFI Jeeves NYC</h2><p>Find public Wi-Fi using a saved map. Markers represent published records, not real-time signal or confirmed service.</p><p id="checkdate"></p><ul id="sources"></ul><p>Streets: U.S. Census TIGER/Line 2024. Park boundaries: NYC Parks. Borough geometry: dwillis/nyc-maps.</p><p>GPS uses your device, and its offline accuracy can vary. No location is uploaded. Save to your home screen and open online until “Offline ready” appears.</p><button id="dismiss">Close</button></dialog>
+<dialog id="about"><h2>WIFI Jeeves NYC</h2><p>Find public Wi-Fi using a saved map. Markers represent published records, not real-time signal or confirmed service.</p><p id="count"></p><p id="checkdate"></p><ul id="sources"></ul><p>Streets: U.S. Census TIGER/Line 2024. Park boundaries: NYC Parks. Borough geometry: dwillis/nyc-maps.</p><p>Tap the glowing green dot to resume following your location. GPS uses your device, and its offline accuracy can vary. No location is uploaded. Save to your home screen and open online until “Offline ready” appears.</p><button id="dismiss">Close</button></dialog>
 </main>
 <script src="./map.js" defer></script>
 </body></html>
