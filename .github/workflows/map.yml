@@ -1,0 +1,56 @@
+name: Build and publish offline map
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 14 1 1,4,7,10 *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: wifi-jeeves-map
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: nyc-tiger-2024-v1
+      - name: Test data normalization
+        run: python3 -m unittest discover -s tests -v
+      - name: Build atlas and hotspot snapshot
+        run: python3 build.py
+      - name: Validate static site
+        run: |
+          python3 -c 'import json,gzip; a=json.load(gzip.open("dist/atlas.json.gz","rt")); s=json.load(open("dist/hotspots.json")); assert len(a["roads"])>1000 and len(a["parks"])>100 and len(s["hotspots"])>1500; assert "__VERSION__" not in open("dist/sw.js").read(); print(len(s["hotspots"]), "hotspots")'
+          node --check dist/map.js
+          node --check dist/sw.js
+      - name: Preserve latest verified data in repository
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh offline Wi-Fi and map snapshot'
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated static map
+        id: deployment
+        uses: actions/deploy-pages@v4

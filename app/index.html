@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f0e7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>WIFI Jeeves NYC</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./logo.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+<canvas id="map" tabindex="0" aria-label="NYC Wi-Fi map. Drag to move. Pinch to zoom or rotate. Tap a Wi-Fi marker for details. Use plus, minus and arrow keys."></canvas>
+<button id="opening" aria-label="Hide WIFI Jeeves artwork"><img src="./logo.png" alt="WIFI Jeeves"></button>
+<div id="top"><span id="offline" role="status">Preparing offline map…</span><span id="count"></span></div>
+<div id="controls">
+<button id="locate" aria-label="Center on my GPS location" title="Center on GPS">◎</button>
+<button id="north" aria-label="Reset north" title="North up">▲</button>
+<button id="plus" aria-label="Zoom in">+</button>
+<button id="minus" aria-label="Zoom out">−</button>
+</div>
+<div id="ping" hidden aria-label="Your location"></div>
+<div id="legend"><span><i class="live"></i> LinkNYC</span><span><i class="legacy"></i> Older records</span><button id="info" aria-label="Information and data sources">ⓘ</button></div>
+<div id="status" role="status">Loading NYC map…</div>
+<section id="target" hidden aria-live="polite">
+<button id="close" aria-label="Close hotspot details">×</button>
+<h2 id="name"></h2><div id="address"></div><div id="provider"></div><div id="ssid"></div>
+<div id="distance"></div><small id="date"></small>
+<button id="more" hidden>Next hotspot</button>
+</section>
+<dialog id="about"><h2>WIFI Jeeves NYC</h2><p>Find public Wi-Fi using a saved map. Markers represent published records, not real-time signal or confirmed service.</p><p id="checkdate"></p><ul id="sources"></ul><p>Streets: U.S. Census TIGER/Line 2024. Park boundaries: NYC Parks. Borough geometry: dwillis/nyc-maps.</p><p>GPS uses your device, and its offline accuracy can vary. No location is uploaded. Save to your home screen and open online until “Offline ready” appears.</p><button id="dismiss">Close</button></dialog>
+</main>
+<script src="./map.js" defer></script>
+</body></html>
